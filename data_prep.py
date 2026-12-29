@@ -1,3 +1,5 @@
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import OneHotEncoder
 import pandas as pd
 from pathlib import Path
 from sklearn.model_selection import train_test_split
@@ -7,6 +9,15 @@ RANDOM_STATE = 42
 TEST_SIZE = 0.2
 
 DATA_PATH = Path(__file__).resolve().parent / "data" / "online_shoppers_intention.csv"
+
+CATEGORICAL_FEATURES = [
+    "Month",
+    "VisitorType",
+    "OperatingSystems",
+    "Browser",
+    "Region",
+    "TrafficType"
+]
 
 
 def load_data():
@@ -34,6 +45,18 @@ def load_split():
         stratify=y
     )
 
+def create_preprocessor():
+    # Encode categorical features and retain remaining columns
+    preprocessor = ColumnTransformer(
+        transformers=[
+            ("categorical", OneHotEncoder(handle_unknown="ignore"),
+             CATEGORICAL_FEATURES)
+        ],
+        remainder="passthrough"
+    )
+
+    return preprocessor
+
 if __name__ == "__main__":
     X_train, X_test, y_train, y_test = load_split()
 
@@ -45,3 +68,9 @@ if __name__ == "__main__":
 
     print("Test class distribution:")
     print(y_test.value_counts(normalize=True))
+
+    preprocessor = create_preprocessor()
+    X_train_encoded = preprocessor.fit_transform(X_train)
+
+    print("Original training shape:", X_train.shape)
+    print("Encoded training shape:", X_train_encoded.shape)
