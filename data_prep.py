@@ -1,8 +1,9 @@
 from sklearn.compose import ColumnTransformer
-from sklearn.preprocessing import OneHotEncoder
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 import pandas as pd
 from pathlib import Path
 from sklearn.model_selection import train_test_split
+
 
 # Shared configuration for all models
 RANDOM_STATE = 42
@@ -17,6 +18,19 @@ CATEGORICAL_FEATURES = [
     "Browser",
     "Region",
     "TrafficType"
+]
+
+NUMERICAL_FEATURES = [
+    "Administrative",
+    "Administrative_Duration",
+    "Informational",
+    "Informational_Duration",
+    "ProductRelated",
+    "ProductRelated_Duration",
+    "BounceRates",
+    "ExitRates",
+    "PageValues",
+    "SpecialDay"
 ]
 
 
@@ -45,12 +59,20 @@ def load_split():
         stratify=y
     )
 
-def create_preprocessor():
-    # Encode categorical features and retain remaining columns
+def create_preprocessor(scale=False):
+
+    # The scaling is optional depending on the model
+    numerical_transformer = StandardScaler() if scale else "passthrough"
+
     preprocessor = ColumnTransformer(
         transformers=[
-            ("categorical", OneHotEncoder(handle_unknown="ignore"),
-             CATEGORICAL_FEATURES)
+            ("categorical", OneHotEncoder(
+                handle_unknown="ignore",
+                sparse_output=False
+            ), CATEGORICAL_FEATURES),
+
+            ("numerical", numerical_transformer,
+             NUMERICAL_FEATURES)
         ],
         remainder="passthrough"
     )
@@ -74,3 +96,16 @@ if __name__ == "__main__":
 
     print("Original training shape:", X_train.shape)
     print("Encoded training shape:", X_train_encoded.shape)
+
+    scaled_preprocessor = create_preprocessor(scale=True)
+    X_train_scaled = scaled_preprocessor.fit_transform(X_train)
+    numerical_slice = scaled_preprocessor.output_indices_["numerical"]
+
+    print("Scaled training shape:", X_train_scaled.shape)
+    print("Output type:", type(X_train_scaled))
+
+    print("Numerical means:",
+        X_train_scaled[:, numerical_slice].mean(axis=0))
+
+    print("Numerical standard deviations:",
+        X_train_scaled[:, numerical_slice].std(axis=0))
